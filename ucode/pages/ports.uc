@@ -1,7 +1,7 @@
 'use strict';
 
 import * as lv from 'lv';
-import { C_TXT, C_TXT_DIM, C_OK, C_DOWN, W } from 'lvgl.theme';
+import { C_TXT, C_TXT_DIM, C_OK, C_DOWN, W, BODY_H } from 'lvgl.theme';
 import { label_new, icon_new, header_new } from 'lvgl.widget';
 import { body_new, flow_new, pct } from 'lvgl.layout';
 import { FONT_REG_15, FONT_SEMI_10, FONT_REG_11,
@@ -14,19 +14,25 @@ const GAP_X	= 6;
 const GAP_Y	= 7;
 const LABEL_GAP	= 2;
 
-const LARGE_MAX	= 8;
 const LARGE = {
-	per_row: 4, jack: IMAGE_JACK_LG, cage: IMAGE_CAGE_LG,
+	jack: IMAGE_JACK_LG, cage: IMAGE_CAGE_LG, icon_w: 60,
 	icon_h: 46, name: FONT_REG_15, speed: FONT_REG_13
 };
 const SMALL = {
-	per_row: 5, jack: IMAGE_JACK_SM, cage: IMAGE_CAGE_SM,
+	jack: IMAGE_JACK_SM, cage: IMAGE_CAGE_SM, icon_w: 30,
 	icon_h: 23, name: FONT_SEMI_10, speed: FONT_REG_11
 };
 
 function tier_height(tier) {
 	return tier.icon_h + LABEL_GAP + lv.font_line_height(tier.name) +
 	       LABEL_GAP + lv.font_line_height(tier.speed);
+}
+
+function columns(tier) {
+	let width = max(tier.icon_w, lv.text_width(tier.name, 'LAN 10'),
+			lv.text_width(tier.speed, '100M'), 44);
+
+	return max(1, int((W - 2 * PAD + GAP_X) / (width + GAP_X)));
 }
 
 let state, activity, open;
@@ -113,14 +119,22 @@ function view_build(list) {
 	if (!count)
 		return;
 
-	let tier = count <= LARGE_MAX ? LARGE : SMALL;
+	let rows = int((BODY_H + GAP_Y) / (tier_height(LARGE) + GAP_Y));
+	let tier = count <= columns(LARGE) * rows ? LARGE : SMALL;
+	let per_row = columns(tier);
 	/* Remainder on the earlier rows, which flex wrap cannot express. */
-	let split = rows_split(count, tier.per_row);
-	let tw = int((W - 2 * PAD - (tier.per_row - 1) * GAP_X) / tier.per_row);
+	let split = rows_split(count, per_row);
+	let tw = int((W - 2 * PAD - (per_row - 1) * GAP_X) / per_row);
 	let th = tier_height(tier);
+	let scroll = length(split) * (th + GAP_Y) - GAP_Y > BODY_H;
 
-	holder = body_new(parent_obj, { dir: 'column', main: 'centre',
+	holder = body_new(parent_obj, { dir: 'column', main: scroll ? 'start' : 'centre',
 					cross: 'centre', gap: GAP_Y });
+
+	if (scroll) {
+		holder.scrollable(true);
+		holder.scroll_dir(lv.DIR_VER);
+	}
 
 	let taken = 0;
 

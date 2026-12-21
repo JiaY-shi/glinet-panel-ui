@@ -1,9 +1,9 @@
 'use strict';
 
 import * as lv from 'lv';
-import { FONT_REG_26 } from 'lvgl.assets';
+import { FONT_REG_20, FONT_REG_26 } from 'lvgl.assets';
 import { C_TXT, C_SERIES, C_SERIES_ALT, C_RULE, W, SEP_H,
-	 RULE_PAD } from 'lvgl.theme';
+	 RULE_PAD, BODY_H } from 'lvgl.theme';
 import { text_new, text_set, bars_new, bar_scaled, box_new,
 	 header_new } from 'lvgl.widget';
 import { body_new, flow_new, cell_set } from 'lvgl.layout';
@@ -16,7 +16,9 @@ const BARS_W	= W - 2 * PAD;
    pixels so a quiet link looks alive rather than broken. Changing it changes
    the data mapping and not only the geometry, so the chart is given this
    height rather than taking one from the layout. */
-const BARS_H	= 68;
+const BARS_H	= max(1, int((BODY_H - SEP_H) * 3 / 8));
+const RATE_FONT = lv.text_width(FONT_REG_26, '↓ 88.8 MB') <= BARS_W
+	? FONT_REG_26 : FONT_REG_20;
 
 const DOWN	= '↓';
 const UP	= '↑';
@@ -35,7 +37,7 @@ function meter_new(grid, row, colour, arrow, points) {
 
 	/* One label, so the arrow, the reading and the unit stay together as the
 	   number gains a digit. */
-	let label = text_new(bars, FONT_REG_26, C_TXT, '');
+	let label = text_new(bars, RATE_FONT, C_TXT, '');
 
 	label.obj.set({ align: lv.ALIGN_CENTER, w: BARS_W });
 	label.obj.style({ text_align: lv.TEXT_ALIGN_CENTER });
