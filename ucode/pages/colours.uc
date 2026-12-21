@@ -3,22 +3,22 @@
 import * as lv from 'lv';
 import { C_RAISED, C_IDLE, C_DOWN, C_RULE, C_TXT_DIM, C_FILL, C_TXT, C_SERIES,
 	 C_SERIES_ALT, C_ACTION, C_OK, C_WARN, C_ALERT, C_SKY, CARD_W,
-	 CARD_PAD, SEP_H } from 'lvgl.theme';
+	 CARD_PAD, SEP_H, LIST_H } from 'lvgl.theme';
 import { card_new, label_new, box_new, scroll_new } from 'lvgl.widget';
 import { flow_new, flow_set, grow_set } from 'lvgl.layout';
 import { FONT_REG_13 } from 'lvgl.assets';
 
 const CARD_Y	= 0;
-const CARD_H	= 214;
+const CARD_H	= LIST_H - 14;
 
 const CONTENT_Y	= CARD_PAD;
 const CONTENT_H	= CARD_H - 2 * CARD_PAD;
 
 const ROW_H	= 26;
-const SWATCH_W	= 30;
+const SWATCH_W	= min(30, int(CARD_W / 8));
 const SWATCH_H	= 16;
 const SWATCH_R	= 3;
-const SWATCH_GAP = 10;
+const SWATCH_GAP = min(10, int(CARD_W / 24));
 const HEX_W	= 60;
 
 const SWATCHES = [

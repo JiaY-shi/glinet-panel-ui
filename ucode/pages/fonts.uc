@@ -1,7 +1,7 @@
 'use strict';
 
 import * as lv from 'lv';
-import { C_TXT, C_RULE, CARD_W, CARD_PAD, SEP_H } from 'lvgl.theme';
+import { C_TXT, C_RULE, CARD_W, CARD_PAD, SEP_H, LIST_H } from 'lvgl.theme';
 import { card_new, label_new, box_new, scroll_new } from 'lvgl.widget';
 import { flow_set, flow_new, grow_set } from 'lvgl.layout';
 import { FONT_TNUM_10, FONT_SEMI_10, FONT_REG_11, FONT_TNUM_12, FONT_REG_13,
@@ -9,13 +9,12 @@ import { FONT_TNUM_10, FONT_SEMI_10, FONT_REG_11, FONT_TNUM_12, FONT_REG_13,
 	 FONT_LIGHT_27, FONT_LIGHT_45, FONT_THIN_112 } from 'lvgl.assets';
 
 const CARD_Y	= 0;
-const CARD_H	= 214;
+const CARD_H	= LIST_H - 14;
 
 const CONTENT_Y	= CARD_PAD;
 const CONTENT_H	= CARD_H - 2 * CARD_PAD;
 
 const ROW_PAD	= 6;
-const NAME_W	= 96;
 
 /*
  * Ordered by size, one row per face. The sample is the same word wherever it
@@ -43,16 +42,27 @@ const ROWS = [
 ];
 
 function row_build(column, font, sample, name) {
-	let row = flow_new(column, { dir: 'row', cross: 'centre',
-				     h: lv.font_line_height(font) + 2 * ROW_PAD });
+	let available = CARD_W - 2 * CARD_PAD;
+	let name_w = lv.text_width(FONT_REG_11, name);
+	let stack = lv.text_width(font, sample) + name_w + ROW_PAD > available;
+	let row = flow_new(column, { dir: stack ? 'column' : 'row', cross: 'centre',
+				     h: lv.font_line_height(font) + 2 * ROW_PAD +
+					(stack ? lv.font_line_height(FONT_REG_11) : 0) });
 
 	row.style({ pad_left: CARD_PAD, pad_right: CARD_PAD });
 
-	grow_set(label_new(row, font, C_TXT, sample));
+	let text = label_new(row, font, C_TXT, sample);
+
+	if (stack) {
+		text.set({ w: available });
+		text.long_mode(lv.LABEL_LONG_SCROLL);
+	}
+	else
+		grow_set(text);
 
 	let label = label_new(row, FONT_REG_11, C_TXT, name);
 
-	label.set({ w: NAME_W });
+	label.set({ w: name_w });
 	label.style({ text_align: lv.TEXT_ALIGN_RIGHT });
 }
 
