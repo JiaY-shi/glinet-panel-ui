@@ -2,8 +2,7 @@
 
 import * as lv from 'lv';
 
-/* The loader below needs LVGL up, and this runs before panel.uc reaches its own
-   lv.init(). Idempotent, so that later call is a no-op. */
+/* The splash imports the image assets before opening DRM. */
 lv.init();
 
 const ICON_DIR	= '/usr/share/glinet-panel-ui/icons';

@@ -2,10 +2,21 @@
 
 import * as lv from 'lv';
 import * as uloop from 'uloop';
+import { readfile } from 'fs';
 import { cos } from 'math';
 import { IMAGE_LOGO } from './lib/assets.uc';
-import { W, H } from 'lvgl.theme';
-import { centre } from 'lvgl.layout';
+import { FONT_SEMI_21, FONT_REG_15 } from 'lvgl.assets';
+
+if (!lv.init())
+	die('cannot initialise LVGL');
+
+if (!lv.display_drm(getenv('PANEL_DRM_DEVICE') ?? '/dev/dri/card0', -1))
+	die('cannot open the DRM display');
+
+/* Centre the splash on the active framebuffer during preinit. */
+const screen = lv.screen();
+const W = screen.width();
+const H = screen.height();
 
 /* White, not the panel's black: the splash stands in for firmware that has not
    started, and the theme belongs to the application. */
@@ -23,7 +34,7 @@ const FRAME_MS = 1000 / FRAMES;
 
 const THROB_W = DOT_COUNT * DOT_SPACING;
 const THROB_H = 2 * DOT_MAX_R + 4;
-const THROB_X = centre(W, THROB_W);
+const THROB_X = int((W - THROB_W) / 2);
 const THROB_Y = H * 4 / 5 - THROB_H / 2;
 
 const PI = 3.14159265358979;
@@ -75,9 +86,39 @@ function throb_step() {
 	timers.throb.set(FRAME_MS);
 }
 
-function build() {
-	let screen = lv.screen();
+function branding() {
+	if (IMAGE_LOGO != null) {
+		let logo = lv.image(screen);
 
+		logo.src(IMAGE_LOGO);
+		if (logo.width() <= W && logo.height() <= THROB_Y * 2 - H) {
+			logo.set({ align: lv.ALIGN_CENTER });
+			return;
+		}
+
+		logo.delete();
+	}
+
+	let title = lv.label(screen);
+	let name = split(readfile('/proc/device-tree/model') ?? '', '\x00')[0];
+
+	title.text('OpenWrt');
+	title.style({ text_color: 0x173249, text_font: FONT_SEMI_21 });
+	title.set({ align: lv.ALIGN_CENTER, align_y: name ? -16 : 0 });
+
+	if (name) {
+		let model = lv.label(screen);
+
+		model.text(name);
+		model.style({ text_color: 0x173249, text_font: FONT_REG_15,
+			      text_align: lv.TEXT_ALIGN_CENTER });
+		model.set({ align: lv.ALIGN_CENTER, align_y: 16, w: W,
+			    h: lv.font_line_height(FONT_REG_15) });
+		model.long_mode(lv.LABEL_LONG_DOTS);
+	}
+}
+
+function build() {
 	screen.style({
 		bg_color: BG,
 		bg_opa: lv.OPA_COVER,
@@ -87,10 +128,7 @@ function build() {
 	screen.scrollbar(lv.SCROLLBAR_OFF);
 	screen.scrollable(false);
 
-	let logo = lv.image(screen);
-
-	logo.src(IMAGE_LOGO);
-	logo.set({ x: centre(W, logo.width()), y: centre(H, logo.height()) });
+	branding();
 
 	for (let i = 0; i < DOT_COUNT; i++) {
 		let dot = lv.obj(screen);
@@ -102,12 +140,6 @@ function build() {
 		push(dots, dot);
 	}
 }
-
-if (!lv.init())
-	die('cannot initialise LVGL');
-
-if (!lv.display_drm(getenv('PANEL_DRM_DEVICE') ?? '/dev/dri/card0', -1))
-	die('cannot open the DRM display');
 
 build();
 
